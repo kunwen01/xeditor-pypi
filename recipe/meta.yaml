@@ -1,0 +1,35 @@
+{% set version = "0.1.42" %}
+
+package:
+  name: pyme
+  version: {{ version }}
+
+source:
+  url: https://pypi.org/packages/source/m/pyme/pyme-{{ version }}.tar.gz
+  sha256: REPLACE_WITH_SDIST_SHA256
+
+build:
+  noarch: python
+  number: 0
+
+requirements:
+  host:
+    - python >=3.9
+    - pip
+    - setuptools >=77
+    - wheel
+  run:
+    - python >=3.9
+
+test:
+  imports:
+    - mixed_md_editor
+  commands:
+    - pyide --help
+    - python -c "from importlib.resources import files; assert files('mixed_md_editor').joinpath('index.html').is_file(); assert files('mixed_md_editor').joinpath('vendor/xlsx.full.min.js').is_file()"
+
+about:
+  home: https://github.com/kunwen01/mixed-md-editor
+  summary: A local Markdown, code, and document editor
+  license: MIT
+  license_family: MIT

@@ -1,0 +1,7 @@
+include README.md
+include LICENSE
+recursive-include src/mixed_md_editor *.html *.json *.png *.js
+recursive-include tests *.py
+recursive-include .github/workflows *.yml
+recursive-include recipe *.yaml
+recursive-include scripts *.py

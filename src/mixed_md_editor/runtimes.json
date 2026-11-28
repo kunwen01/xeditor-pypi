@@ -1,0 +1,42 @@
+{
+  "bash": {
+    "label": "Bash",
+    "aliases": ["sh", "shell"],
+    "command": ["bash", "-c", "{code}"],
+    "file_command": ["bash", "{file}"],
+    "timeout": 120
+  },
+  "powershell": {
+    "label": "PowerShell",
+    "aliases": ["ps1", "ps"],
+    "command": ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "{tmpfile}"],
+    "extension": ".ps1",
+    "bom": true,
+    "prefix": "$OutputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n",
+    "timeout": 120
+  },
+  "pwsh": {
+    "label": "PowerShell 7",
+    "aliases": ["pwsh"],
+    "command": ["pwsh", "-NoProfile", "-NonInteractive", "-File", "{tmpfile}"],
+    "extension": ".ps1",
+    "bom": true,
+    "prefix": "$OutputEncoding = [Console]::OutputEncoding = [System.Text.Encoding]::UTF8\n",
+    "timeout": 120
+  },
+  "cmd": {
+    "label": "CMD",
+    "aliases": ["bat"],
+    "command": ["cmd", "/D", "/Q", "/C", "{tmpfile}"],
+    "extension": ".bat",
+    "prefix": "@echo off\nchcp 65001>nul\n",
+    "timeout": 120
+  },
+  "node": {
+    "label": "Node.js",
+    "aliases": ["js", "javascript"],
+    "command": ["node", "{tmpfile}"],
+    "extension": ".js",
+    "timeout": 120
+  }
+}
