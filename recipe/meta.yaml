@@ -29,7 +29,7 @@ test:
     - python -c "from importlib.resources import files; assert files('mixed_md_editor').joinpath('index.html').is_file(); assert files('mixed_md_editor').joinpath('vendor/xlsx.full.min.js').is_file()"
 
 about:
-  home: https://github.com/kunwen01/mixed-md-editor
+  home: https://github.com/kunwen01/pyme
   summary: A local Markdown, code, and document editor
   license: MIT
   license_family: MIT

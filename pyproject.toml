@@ -23,7 +23,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/kunwen01/mixed-md-editor"
+Repository = "https://github.com/kunwen01/pyme"
 
 [project.scripts]
 pyide = "mixed_md_editor.cli:main"

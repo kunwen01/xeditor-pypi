@@ -4,7 +4,7 @@ A local web-based editor for Markdown, Python, HTML, SVG, CSV, and scripts.
 The Python distribution packages the sanitized `IDE_` frontend and its
 standard-library local server.
 
-Source: <https://github.com/kunwen01/mixed-md-editor>
+Source: <https://github.com/kunwen01/pyme>
 
 ## Install and run
 
@@ -57,6 +57,10 @@ python -m twine upload dist/*
 
 Use a PyPI API token scoped to this project. For automated publishing, prefer
 Trusted Publishing rather than storing a long-lived token.
+
+The `Publish PyPI` GitHub Actions workflow builds and uploads the artifacts using
+the repository secret `PYPI_API_TOKEN`. The Jupyter Releaser workflows below
+remain available for changelog and GitHub Release automation.
 
 ## Jupyter Releaser publishing
 
