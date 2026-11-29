@@ -26,7 +26,7 @@ dependencies = []
 Repository = "https://github.com/kunwen01/pyme"
 
 [project.scripts]
-pyide = "mixed_md_editor.cli:main"
+pyme = "mixed_md_editor.cli:main"
 
 [project.optional-dependencies]
 release = ["build>=1.0", "twine>=5.0"]
