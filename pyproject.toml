@@ -26,7 +26,7 @@ dependencies = []
 Repository = "https://github.com/kunwen01/pyme"
 
 [project.scripts]
-xeditor = "mixed_md_editor.cli:main"
+xeditor = "xeditor.cli:main"
 
 [project.optional-dependencies]
 release = ["build>=1.0", "twine>=5.0"]
@@ -35,7 +35,7 @@ release = ["build>=1.0", "twine>=5.0"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-mixed_md_editor = ["index.html", "runtimes.json", "*.png", "vendor/*.js"]
+xeditor = ["index.html", "runtimes.json", "*.png", "vendor/*.js"]
 
 [tool.jupyter-releaser]
 skip = ["check-npm"]

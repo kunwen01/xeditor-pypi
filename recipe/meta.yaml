@@ -23,10 +23,10 @@ requirements:
 
 test:
   imports:
-    - mixed_md_editor
+    - xeditor
   commands:
     - xeditor --help
-    - python -c "from importlib.resources import files; assert files('mixed_md_editor').joinpath('index.html').is_file(); assert files('mixed_md_editor').joinpath('vendor/xlsx.full.min.js').is_file()"
+    - python -c "from importlib.resources import files; assert files('xeditor').joinpath('index.html').is_file(); assert files('xeditor').joinpath('vendor/xlsx.full.min.js').is_file()"
 
 about:
   home: https://github.com/kunwen01/pyme

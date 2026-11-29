@@ -18,7 +18,7 @@ Then open <http://127.0.0.1:8000/>. The server binds to localhost by default.
 ```bash
 xeditor --port 8001
 xeditor --host 0.0.0.0 --no-browser
-python -m mixed_md_editor --help
+python -m xeditor --help
 ```
 
 Binding to `0.0.0.0` exposes the editor and its file, terminal, and code
@@ -90,4 +90,4 @@ python scripts/update_conda_recipe.py --version 0.1.42
 Submit `recipe/meta.yaml` to `conda-forge/staged-recipes`. Once the feedstock is
 created, subsequent releases can use `conda-smithy`'s rerender/update tooling or
 the feedstock bot. The conda package name is `xeditor`, while the import
-package is `mixed_md_editor` and the command is `xeditor`.
+package is `xeditor` and the command is `xeditor`.
