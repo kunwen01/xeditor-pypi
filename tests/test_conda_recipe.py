@@ -21,9 +21,10 @@ def test_update_recipe_from_placeholder(tmp_path):
     recipe.write_text(
         '{% set version = "0.0.1" %}\n'
         "package:\n"
-        "  name: pyme\n"
+        "  name: xeditor\n"
         "  version: {{ version }}\n"
         "source:\n"
+        "  url: https://pypi.org/packages/source/x/xeditor/xeditor-{{ version }}.tar.gz\n"
         "  sha256: REPLACE_WITH_SDIST_SHA256\n",
         encoding="utf-8",
     )
@@ -43,4 +44,5 @@ def test_update_recipe_from_placeholder(tmp_path):
 
     updated = recipe.read_text(encoding="utf-8")
     assert '{% set version = "9.8.7" %}' in updated
+    assert "https://pypi.org/packages/source/x/xeditor/xeditor-{{ version }}.tar.gz" in updated
     assert hashlib.sha256(payload).hexdigest() in updated

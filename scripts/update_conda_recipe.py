@@ -22,7 +22,7 @@ def main():
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:[a-zA-Z0-9.]+)?", args.version):
         parser.error("version must be a PEP 440 version without a URL path")
 
-    with urlopen(f"https://pypi.org/pypi/pyme/{args.version}/json", timeout=30) as response:
+    with urlopen(f"https://pypi.org/pypi/xeditor/{args.version}/json", timeout=30) as response:
         metadata = json.load(response)
 
     sdist = next(
@@ -30,7 +30,7 @@ def main():
         None,
     )
     if sdist is None:
-        raise SystemExit(f"No sdist found for pyme {args.version}")
+        raise SystemExit(f"No sdist found for xeditor {args.version}")
 
     digest = hashlib.sha256()
     with urlopen(sdist["url"], timeout=60) as response:

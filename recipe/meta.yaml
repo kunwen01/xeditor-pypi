@@ -1,11 +1,11 @@
 {% set version = "0.1.42" %}
 
 package:
-  name: pyme
+  name: xeditor
   version: {{ version }}
 
 source:
-  url: https://pypi.org/packages/source/m/pyme/pyme-{{ version }}.tar.gz
+  url: https://pypi.org/packages/source/x/xeditor/xeditor-{{ version }}.tar.gz
   sha256: REPLACE_WITH_SDIST_SHA256
 
 build:

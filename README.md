@@ -9,7 +9,7 @@ Source: <https://github.com/kunwen01/pyme>
 ## Install and run
 
 ```bash
-python -m pip install pyme
+python -m pip install xeditor
 pyme
 ```
 
@@ -65,7 +65,7 @@ remain available for changelog and GitHub Release automation.
 ## Jupyter Releaser publishing
 
 1. Push this project to a GitHub repository with `pyproject.toml` on `main`.
-2. In PyPI, configure a Trusted Publisher for `pyme` with this
+2. In PyPI, configure a Trusted Publisher for `xeditor` with this
    repository's owner/name, workflow filename `publish-release.yml`, and
    environment name `pypi`.
 3. Create a GitHub environment named `pypi`, optionally with required reviewers.
@@ -89,5 +89,5 @@ python scripts/update_conda_recipe.py --version 0.1.42
 
 Submit `recipe/meta.yaml` to `conda-forge/staged-recipes`. Once the feedstock is
 created, subsequent releases can use `conda-smithy`'s rerender/update tooling or
-the feedstock bot. The conda package name is `pyme`, while the import
+the feedstock bot. The conda package name is `xeditor`, while the import
 package is `mixed_md_editor` and the command is `pyme`.
