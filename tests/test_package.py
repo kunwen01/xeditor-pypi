@@ -15,7 +15,7 @@ def test_version():
 
 def test_cli_help():
     output = io.StringIO()
-    with patch.object(sys, "argv", ["pyme", "--help"]):
+    with patch.object(sys, "argv", ["xeditor", "--help"]):
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             try:
                 cli.main()
