@@ -1207,7 +1207,7 @@ html[data-theme="light"] .term-err{color:#b23b45}
     <div class="brand">
       <img class="brand-logo" src="logo.png" alt="Mix.md">
       <span class="brand-sub" data-i18n="brand.sub">混合文档编辑器</span>
-      <span class="build-tag" id="buildTag" title="页面构建标识，用于确认是否为新版页面">v0.1.42</span>
+      <span class="build-tag" id="buildTag" title="页面构建标识，用于确认是否为新版页面">v0.1.43</span>
     </div>
     <div class="ws-switch" role="tablist" aria-label="工作区">
       <button type="button" class="ws-btn active" data-ws="doc" data-i18n="ws.doc">文档</button>
@@ -1544,8 +1544,8 @@ const docChipText = document.getElementById('docChipText');
 const buildTag = document.getElementById('buildTag');
 if (buildTag) {
   const origin = location.protocol === 'file:' ? 'file' : (location.hostname + ':' + (location.port || '80'));
-  buildTag.textContent = 'v0.1.42 · ' + origin;
-  buildTag.title = '页面构建标识：v0.1.42，来自 ' + origin + '。若不是这个版本，说明浏览器加载的是旧缓存页面，请强制刷新。';
+  buildTag.textContent = 'v0.1.43 · ' + origin;
+  buildTag.title = '页面构建标识：v0.1.43，来自 ' + origin + '。若不是这个版本，说明浏览器加载的是旧缓存页面，请强制刷新。';
 }
 const pyChip = document.getElementById('pyStatus');
 const pyStatusText = document.getElementById('pyStatusText');

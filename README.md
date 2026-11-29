@@ -84,7 +84,7 @@ organization settings.
 After the sdist is public on PyPI, generate its checksum and submit the recipe:
 
 ```bash
-python scripts/update_conda_recipe.py --version 0.1.42
+python scripts/update_conda_recipe.py --version 0.1.43
 ```
 
 Submit `recipe/meta.yaml` to `conda-forge/staged-recipes`. Once the feedstock is

@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import sys
+from importlib.metadata import metadata
 from importlib.resources import files
 from unittest.mock import patch
 
@@ -10,7 +11,15 @@ from xeditor import cli
 
 
 def test_version():
-    assert xeditor.__version__ == "0.1.42"
+    assert xeditor.__version__ == "0.1.43"
+
+
+def test_project_metadata():
+    package_metadata = metadata("xeditor")
+    assert package_metadata["Version"] == xeditor.__version__
+    assert package_metadata.get_all("Project-URL") == [
+        "Repository, https://github.com/kunwen01/xeditor-pypi"
+    ]
 
 
 def test_cli_help():

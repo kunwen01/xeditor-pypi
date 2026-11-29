@@ -55,7 +55,8 @@ def main():
     )
     if count != 1:
         raise SystemExit("Could not find the recipe SHA-256 placeholder")
-    args.recipe.write_text(recipe, encoding="utf-8", newline="\n")
+    with args.recipe.open("w", encoding="utf-8", newline="\n") as stream:
+        stream.write(recipe)
     print(f"Updated {args.recipe} to {args.version} ({sha256})")
 
 
