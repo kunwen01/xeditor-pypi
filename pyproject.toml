@@ -23,7 +23,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/kunwen01/pyme"
+Repository = "https://github.com/kunwen01/xeditor-pypi"
 
 [project.scripts]
 xeditor = "xeditor.cli:main"

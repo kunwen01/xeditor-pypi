@@ -29,7 +29,7 @@ test:
     - python -c "from importlib.resources import files; assert files('xeditor').joinpath('index.html').is_file(); assert files('xeditor').joinpath('vendor/xlsx.full.min.js').is_file()"
 
 about:
-  home: https://github.com/kunwen01/pyme
+  home: https://github.com/kunwen01/xeditor-pypi
   summary: A local Markdown, code, and document editor
   license: MIT
   license_family: MIT

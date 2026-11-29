@@ -9,7 +9,7 @@ try {
   if (localStorage.getItem('ide_lang_v1') === 'en') document.documentElement.dataset.lang = 'en';
 } catch (err) { /* ignore */ }
 </script>
-<title>IDE_ · 混合文档编辑器</title>
+<title>xeditor · 混合文档编辑器</title>
 <link rel="icon" type="image/png" href="mix.md.png">
 <style>
 :root{
@@ -1660,7 +1660,7 @@ let scriptInput = null;
 
 const I18N = {
   zh: {
-    'app.title': 'IDE_ · 混合文档编辑器',
+    'app.title': 'xeditor · 混合文档编辑器',
     'brand.sub': '混合文档编辑器',
     'ws.doc': '文档',
     'ws.script': '脚本',
@@ -1720,7 +1720,7 @@ const I18N = {
     'term.placeholder': '输入命令，Enter 执行',
     'term.running': '执行中…',
     'term.empty': '（无输出）',
-    'term.needServer': '未检测到本地服务：请在 IDE_ 目录运行 python server.py',
+    'term.needServer': '未检测到本地服务：请在 xeditor 目录运行 python server.py',
     'doc.sample': '默认示例',
     'doc.localFile': '本地文件',
     'block.python': 'Python',
@@ -1754,7 +1754,7 @@ const I18N = {
     'script.plain': '纯文本',
   },
   en: {
-    'app.title': 'IDE_ · Mixed Document Editor',
+    'app.title': 'xeditor · Mixed Document Editor',
     'brand.sub': 'Mixed Document Editor',
     'ws.doc': 'Docs',
     'ws.script': 'Scripts',
@@ -1814,7 +1814,7 @@ const I18N = {
     'term.placeholder': 'Type a command and press Enter',
     'term.running': 'Running…',
     'term.empty': '(no output)',
-    'term.needServer': 'Local server not detected: run python server.py in the IDE_ folder',
+    'term.needServer': 'Local server not detected: run python server.py in the xeditor folder',
     'doc.sample': 'Sample',
     'doc.localFile': 'Local file',
     'block.python': 'Python',
@@ -1922,7 +1922,7 @@ function escapeHtml(value) {
 function fetchErrorText(err) {
   const text = String((err && err.message) || err || '');
   if ((err && err.name === 'TypeError') || /Failed to fetch|NetworkError|Load failed/i.test(text)) {
-    return '无法连接本地服务，请确认已在 IDE_ 目录运行 python server.py';
+    return '无法连接本地服务，请确认已在 xeditor 目录运行 python server.py';
   }
   return text;
 }
@@ -3342,7 +3342,7 @@ function formatFileSize(size) {
 
 async function loadFsDir(path) {
   if (!state.localServerAvailable) {
-    fsStatus.textContent = '未检测到本地服务，请先在 IDE_ 目录运行 python server.py';
+    fsStatus.textContent = '未检测到本地服务，请先在 xeditor 目录运行 python server.py';
     fsStatus.className = 'modal-status error';
     return;
   }
@@ -3444,7 +3444,7 @@ async function openServerFile(path, name) {
 }
 
 function openProjectModal() {  if (!state.localServerAvailable) {
-    toast('未检测到本地服务：请在 IDE_ 目录运行 python server.py');
+    toast('未检测到本地服务：请在 xeditor 目录运行 python server.py');
     return;
   }
   fsStatus.textContent = '';
@@ -3649,7 +3649,7 @@ async function restartPythonSession() {
 async function execLocalPython(code, options) {
   options = options || {};
   if (!state.localServerAvailable) {
-    throw new Error('本地服务未启动：请在 IDE_ 目录运行 python server.py');
+    throw new Error('本地服务未启动：请在 xeditor 目录运行 python server.py');
   }
   const serverDefault = options.python !== undefined && options.python === '';
   const pythonPath = options.python !== undefined ? options.python : state.localPythonPath;
@@ -3720,7 +3720,7 @@ function openPyPathModal(errorText) {
       : '本地服务已就绪，请填写 python.exe 完整路径';
     pyPathStatus.className = 'modal-status';
   } else {
-    pyPathStatus.textContent = '未检测到本地服务，请先在 IDE_ 目录运行 python server.py';
+    pyPathStatus.textContent = '未检测到本地服务，请先在 xeditor 目录运行 python server.py';
     pyPathStatus.className = 'modal-status error';
   }
   pyModal.hidden = false;
@@ -3830,7 +3830,7 @@ async function handlePyRuntimeChange() {
   }
   if (!state.localServerAvailable) {
     pyRuntimeSelect.value = state.pyRuntime;
-    toast('未检测到本地服务：请在 IDE_ 目录运行 python server.py');
+    toast('未检测到本地服务：请在 xeditor 目录运行 python server.py');
     return;
   }
   if (wanted === 'server') {
@@ -3937,7 +3937,7 @@ function renderPythonCard(block, index) {
 async function execScript(lang, code, options) {
   options = options || {};
   if (!state.localServerAvailable) {
-    throw new Error('本地服务未启动：请在 IDE_ 目录运行 python server.py');
+    throw new Error('本地服务未启动：请在 xeditor 目录运行 python server.py');
   }
   const controller = new AbortController();
   const timer = setTimeout(function () { controller.abort(); }, 120000);

@@ -1,10 +1,10 @@
-# Mixed Markdown Editor
+# xeditor
 
 A local web-based editor for Markdown, Python, HTML, SVG, CSV, and scripts.
-The Python distribution packages the sanitized `IDE_` frontend and its
+The Python distribution packages the sanitized `xeditor` frontend and its
 standard-library local server.
 
-Source: <https://github.com/kunwen01/pyme>
+Source: <https://github.com/kunwen01/xeditor-pypi>
 
 ## Install and run
 
@@ -32,7 +32,7 @@ as Python, Node.js, PowerShell, or Bash.
 ## Included files
 
 The wheel includes `index.html`, `runtimes.json`, the PNG assets, and the
-vendored Mammoth and SheetJS browser libraries. No checkout of `IDE_` is needed
+vendored Mammoth and SheetJS browser libraries. No checkout of `xeditor` is needed
 at runtime.
 
 ## Development
