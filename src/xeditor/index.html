@@ -149,8 +149,6 @@ button{font-family:inherit}
   border-radius:10px;
   box-shadow:0 20px 60px rgba(0,0,0,.55);
   z-index:30;
-  max-height:min(70vh,520px);
-  overflow:auto;
 }
 .insert-menu[hidden]{display:none}
 .insert-label{
@@ -161,6 +159,33 @@ button{font-family:inherit}
   color:var(--dim);
 }
 .insert-sep{height:1px;margin:5px 4px;background:var(--border-soft)}
+.insert-group{position:relative}
+.insert-group-trigger .group-caret{margin-left:auto;font-size:9px;color:var(--dim);transition:transform .15s}
+.insert-group:hover .group-caret,
+.insert-group:focus-within .group-caret{transform:rotate(90deg)}
+.insert-group-panel{
+  display:none;
+  position:absolute;
+  top:-6px;
+  right:calc(100% + 6px);
+  min-width:190px;
+  padding:6px;
+  background:#141d29;
+  border:1px solid var(--border);
+  border-radius:10px;
+  box-shadow:0 20px 60px rgba(0,0,0,.55);
+  z-index:40;
+}
+.insert-group-panel::before{
+  content:'';
+  position:absolute;
+  top:0;
+  right:-8px;
+  width:8px;
+  height:100%;
+}
+.insert-group:hover>.insert-group-panel,
+.insert-group:focus-within>.insert-group-panel{display:block}
 .context-menu{position:fixed;top:0;left:0;right:auto;z-index:70;width:max-content;min-width:200px;max-width:min(320px,calc(100vw - 16px))}
 .insert-menu button{
   display:flex;
@@ -191,6 +216,11 @@ button{font-family:inherit}
 .dot-svg{background:#c084fc}
 .dot-raw{background:#94a3b8}
 .dot-script{background:#38bdf8}
+.dot-mermaid{background:#ff7ab2}
+.dot-plantuml{background:#f59e0b}
+.dot-graphviz{background:#34d399}
+.dot-d2{background:#a78bfa}
+.dot-diagrams{background:#60a5fa}
 
 /* ===== Office 预览 ===== */
 .office-modal{position:fixed;inset:0;z-index:130;display:flex;align-items:stretch;justify-content:center;padding:26px}
@@ -616,6 +646,32 @@ button{font-family:inherit}
 .html-frame{display:block;width:100%;min-height:100px;border:0;background:#fff}
 .doc.doc-html{max-width:none;height:100%;padding:12px 14px 14px}
 .html-doc-frame{height:100%;min-height:0;border:1px solid var(--border);border-radius:10px;background:#fff}
+
+/* 流程图（Mermaid / PlantUML / Graphviz / D2 / Diagrams） */
+.diagram-canvas{
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  min-height:90px;
+  padding:16px;
+  overflow:auto;
+  background:#fff;
+}
+.diagram-canvas svg,.diagram-canvas img{display:block;max-width:100%;height:auto}
+.diagram-status{
+  width:100%;
+  padding:18px 16px;
+  background:#fff;
+  color:#64748b;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.7;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.diagram-status.error{color:#b91c1c}
+.diagram-status .diagram-hint{display:block;margin-top:6px;color:#94a3b8}
+.diagram-status .diagram-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 
 /* 原样输出 */
 .raw-view{
@@ -1207,7 +1263,7 @@ html[data-theme="light"] .term-err{color:#b23b45}
     <div class="brand">
       <img class="brand-logo" src="logo.png" alt="Mix.md">
       <span class="brand-sub" data-i18n="brand.sub">混合文档编辑器</span>
-      <span class="build-tag" id="buildTag" title="页面构建标识，用于确认是否为新版页面">v0.1.43</span>
+      <span class="build-tag" id="buildTag" title="页面构建标识，用于确认是否为新版页面">v0.1.44</span>
     </div>
     <div class="ws-switch" role="tablist" aria-label="工作区">
       <button type="button" class="ws-btn active" data-ws="doc" data-i18n="ws.doc">文档</button>
@@ -1346,7 +1402,7 @@ html[data-theme="light"] .term-err{color:#b23b45}
     <span class="py-chip" id="pyStatus"><i class="dot"></i><span id="pyStatusText">Python 未加载</span></span>
   </footer>
 </div>
-<input type="file" id="fileInput" accept=".mix.md,.mixed.md,.mixed,.mmd,.md,.markdown,.txt,.html,.htm,.docx,.xlsx,.xls,.py,.pyw,.js,.mjs,.cjs,.sh,.bash,.ps1,.cmd,.bat,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/html,text/plain" hidden>
+<input type="file" id="fileInput" accept=".mix.md,.mixed.md,.mixed,.mmd,.md,.markdown,.txt,.html,.htm,.docx,.xlsx,.xls,.py,.pyw,.js,.mjs,.cjs,.sh,.bash,.ps1,.cmd,.bat,.puml,.plantuml,.dot,.gv,.d2,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/html,text/plain" hidden>
 <div class="modal" id="pyModal" hidden>
   <div class="modal-mask" id="pyModalMask"></div>
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="pyModalTitle">
@@ -1403,6 +1459,7 @@ html[data-theme="light"] .term-err{color:#b23b45}
 - 三个反引号 + `html` —— 在沙箱 iframe 中预览的网页片段
 - 三个反引号 + `csv` —— 自动渲染为表格
 - 三个反引号 + `markdown` —— 显式声明的 Markdown 块
+- 三个反引号 + `mermaid` / `plantuml` / `graphviz` / `d2` / `diagrams` —— 流程图
 
 切换右上角的「编辑 / 预览」，或在预览区单独切换每个块的「预览 / 编辑」。
 
@@ -1495,6 +1552,17 @@ print("最大值:", max(series))
 | 变量 | 示例值 |
 | --- | --- |
 | AMQP_LOG_URL | <raw>amqp://username:password@host:5672/%2F|example-vhost|</raw> |
+
+## 6. 流程图
+
+使用 `mermaid`、`plantuml`、`graphviz`、`d2`、`diagrams` 围栏可以直接预览流程图，点击卡片上的「编辑」即可修改源码并自动重新渲染。
+
+```mermaid
+flowchart LR
+    A[开始] --> B{条件判断}
+    B -- 是 --> C[处理]
+    B -- 否 --> D[结束]
+```
 </script>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="vendor/mammoth.browser.min.js"></script>
@@ -1544,8 +1612,8 @@ const docChipText = document.getElementById('docChipText');
 const buildTag = document.getElementById('buildTag');
 if (buildTag) {
   const origin = location.protocol === 'file:' ? 'file' : (location.hostname + ':' + (location.port || '80'));
-  buildTag.textContent = 'v0.1.43 · ' + origin;
-  buildTag.title = '页面构建标识：v0.1.43，来自 ' + origin + '。若不是这个版本，说明浏览器加载的是旧缓存页面，请强制刷新。';
+  buildTag.textContent = 'v0.1.44 · ' + origin;
+  buildTag.title = '页面构建标识：v0.1.44，来自 ' + origin + '。若不是这个版本，说明浏览器加载的是旧缓存页面，请强制刷新。';
 }
 const pyChip = document.getElementById('pyStatus');
 const pyStatusText = document.getElementById('pyStatusText');
@@ -1617,6 +1685,8 @@ const state = {
   docKind: 'sample',
   htmlDoc: false,
   fileHtmlDoc: false,
+  diagramFileLang: '',
+  fileDiagramLang: '',
   serverPath: '',
   fileServerPath: '',
   pyRuntime: 'pyodide',
@@ -1731,6 +1801,20 @@ const I18N = {
     'block.raw': '原文',
     'block.code': '代码',
     'block.script': '脚本',
+    'block.mermaid': 'Mermaid 流程图',
+    'block.plantuml': 'PlantUML 图',
+    'block.graphviz': 'Graphviz 图',
+    'block.d2': 'D2 图',
+    'block.diagrams': 'Diagrams 图',
+    'diagram.rendering': '渲染中…',
+    'diagram.empty': '（无内容）',
+    'diagram.remote': '在线渲染',
+    'diagram.remoteTitle': '内容将发送到公共渲染服务（Kroki），仅在点击后执行',
+    'diagram.local': '本地渲染',
+    'diagram.remoteUsed': '在线渲染 · Kroki',
+    'diagram.clientFailed': '浏览器渲染失败',
+    'diagram.needServer': '该图需要本地服务（python server.py）渲染',
+    'diagram.editHint': '点击「编辑」修改源码后会自动重新渲染。',
     'block.pythonFile': 'Python 文件',
     'block.scriptFile': '脚本文件',
     'btn.run': '运行',
@@ -1747,6 +1831,14 @@ const I18N = {
     'insert.markdown': 'Markdown 块',
     'insert.raw': '原文（不解析）',
     'insert.rawInline': '行内原文标签',
+    'insert.groupDocs': '插入文档',
+    'insert.groupScripts': '插入服务端脚本',
+    'insert.groupFlow': '插入流程图',
+    'insert.mermaid': 'Mermaid 流程图',
+    'insert.plantuml': 'PlantUML 图',
+    'insert.graphviz': 'Graphviz 图',
+    'insert.d2': 'D2 图',
+    'insert.diagrams': 'Diagrams 图（Python）',
     'notice.copied': '已复制',
     'script.meta': '本地执行 · 服务端',
     'script.unavailable': '运行环境不可用',
@@ -1825,6 +1917,20 @@ const I18N = {
     'block.raw': 'Raw',
     'block.code': 'Code',
     'block.script': 'Script',
+    'block.mermaid': 'Mermaid diagram',
+    'block.plantuml': 'PlantUML diagram',
+    'block.graphviz': 'Graphviz diagram',
+    'block.d2': 'D2 diagram',
+    'block.diagrams': 'Diagrams diagram',
+    'diagram.rendering': 'Rendering…',
+    'diagram.empty': '(empty)',
+    'diagram.remote': 'Render online',
+    'diagram.remoteTitle': 'Sends the source to the public Kroki service; only runs when clicked',
+    'diagram.local': 'Local render',
+    'diagram.remoteUsed': 'Online render · Kroki',
+    'diagram.clientFailed': 'Browser render failed',
+    'diagram.needServer': 'This diagram needs the local server (python server.py)',
+    'diagram.editHint': 'Click Edit to change the source; the preview refreshes automatically.',
     'block.pythonFile': 'Python file',
     'block.scriptFile': 'Script file',
     'btn.run': 'Run',
@@ -1841,6 +1947,14 @@ const I18N = {
     'insert.markdown': 'Markdown block',
     'insert.raw': 'Raw text',
     'insert.rawInline': 'Inline raw tag',
+    'insert.groupDocs': 'Insert document',
+    'insert.groupScripts': 'Insert server script',
+    'insert.groupFlow': 'Insert diagram',
+    'insert.mermaid': 'Mermaid diagram',
+    'insert.plantuml': 'PlantUML diagram',
+    'insert.graphviz': 'Graphviz diagram',
+    'insert.d2': 'D2 diagram',
+    'insert.diagrams': 'Diagrams (Python)',
     'notice.copied': 'Copied',
     'script.meta': 'Server-side',
     'script.unavailable': 'Runtime unavailable',
@@ -2203,6 +2317,11 @@ function normalizeLang(lang) {
   if (lang === 'svg') return 'svg';
   if (lang === 'csv' || lang === 'tsv') return 'csv';
   if (lang === 'markdown' || lang === 'md') return 'markdown';
+  if (lang === 'mermaid' || lang === 'mmd') return 'mermaid';
+  if (lang === 'plantuml' || lang === 'puml' || lang === 'plant-uml') return 'plantuml';
+  if (lang === 'graphviz' || lang === 'dot' || lang === 'gv') return 'graphviz';
+  if (lang === 'd2') return 'd2';
+  if (lang === 'diagrams' || lang === 'python-diagrams') return 'diagrams';
   if (lang === 'raw' || lang === 'text' || lang === 'plain' || lang === 'plaintext' || lang === 'noparse') return 'raw';
   return 'code';
 }
@@ -2542,7 +2661,7 @@ function highlightDocument(text) {
     }
     if (!fenceLang) {
       out.push(highlightMarkdownLine(line));
-    } else if (fenceLang === 'python' || fenceLang === 'py') {
+    } else if (fenceLang === 'python' || fenceLang === 'py' || fenceLang === 'diagrams') {
       out.push(highlightPythonLine(line, pyState));
     } else if (fenceLang === 'html' || fenceLang === 'htm') {
       out.push(highlightHtmlLine(line, htmlState));
@@ -2641,7 +2760,7 @@ function insertTextAtCursor(text) {
 function handleTab(event) {
   event.preventDefault();
   const lang = fenceLangAt(editor.value, editor.selectionStart);
-  insertTextAtCursor(lang === 'python' ? '    ' : '  ');
+  insertTextAtCursor(lang === 'python' || lang === 'diagrams' ? '    ' : '  ');
 }
 
 function handleOutdent(event) {
@@ -2667,7 +2786,7 @@ function handleEnter(event) {
   const line = value.slice(lineStart, pos);
   const indent = /^[ \t]*/.exec(line)[0];
   const lang = fenceLangAt(value, pos);
-  const extra = lang === 'python' && /:\s*$/.test(line.trimEnd()) ? '    ' : '';
+  const extra = (lang === 'python' || lang === 'diagrams') && /:\s*$/.test(line.trimEnd()) ? '    ' : '';
   if (indent || extra) {
     event.preventDefault();
     insertTextAtCursor('\n' + indent + extra);
@@ -2726,13 +2845,16 @@ function renderBlock(block, index) {
   if (block.type === 'script') return renderScriptCard(block, index);
   if (block.type === 'svg') return renderSvgCard(block, index);
   if (block.type === 'python') return renderPythonCard(block, index);
+  if (DIAGRAM_TYPES.indexOf(block.type) !== -1) return renderDiagramCard(block, index);
   return renderCodeCard(block, index);
 }
 
 function blockLabel(type) {
   const map = {
     python: 'block.python', html: 'block.html', svg: 'block.svg', csv: 'block.csv',
-    markdown: 'block.markdown', raw: 'block.raw', code: 'block.code', script: 'block.script'
+    markdown: 'block.markdown', raw: 'block.raw', code: 'block.code', script: 'block.script',
+    mermaid: 'block.mermaid', plantuml: 'block.plantuml', graphviz: 'block.graphviz',
+    d2: 'block.d2', diagrams: 'block.diagrams'
   };
   return t(map[type] || 'block.code');
 }
@@ -2744,6 +2866,8 @@ function dotClass(type) {
   if (type === 'svg') return 'dot-svg';
   if (type === 'csv') return 'dot-csv';
   if (type === 'raw') return 'dot-raw';
+  if (type === 'mermaid' || type === 'plantuml' || type === 'graphviz' ||
+      type === 'd2' || type === 'diagrams') return 'dot-' + type;
   return 'dot-md';
 }
 
@@ -3182,6 +3306,266 @@ function renderMarkdownCard(block, index) {
   return view.card;
 }
 
+/* ================= 流程图（Mermaid / PlantUML / Graphviz / D2 / Diagrams） ================= */
+
+const DIAGRAM_TYPES = ['mermaid', 'plantuml', 'graphviz', 'd2', 'diagrams'];
+const DIAGRAM_MERMAID_CDN = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+const DIAGRAM_VIZ_CDN = 'https://cdn.jsdelivr.net/npm/@viz-js/viz@3.31.0/dist/viz-global.js';
+const DIAGRAM_CACHE_LIMIT = 40;
+const DIAGRAM_INFO = {
+  mermaid: { label: 'Mermaid', client: true },
+  graphviz: { label: 'Graphviz', client: true },
+  plantuml: { label: 'PlantUML', client: false },
+  d2: { label: 'D2', client: false },
+  diagrams: { label: 'Diagrams', client: false }
+};
+const diagramScriptPromises = {};
+const diagramRenderCache = new Map();
+let mermaidInitialized = false;
+let vizInstancePromise = null;
+
+function loadDiagramScript(key, sources, check) {
+  if (diagramScriptPromises[key]) return diagramScriptPromises[key];
+  diagramScriptPromises[key] = new Promise(function (resolve, reject) {
+    let index = 0;
+    function next() {
+      if (index >= sources.length) {
+        reject(new Error('无法加载渲染库'));
+        return;
+      }
+      const src = sources[index++];
+      const script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = function () {
+        if (check && !check()) {
+          script.remove();
+          next();
+          return;
+        }
+        resolve(src);
+      };
+      script.onerror = function () {
+        script.remove();
+        next();
+      };
+      document.head.appendChild(script);
+    }
+    next();
+  }).catch(function (err) {
+    delete diagramScriptPromises[key];
+    throw err;
+  });
+  return diagramScriptPromises[key];
+}
+
+function ensureMermaid() {
+  const ready = function () {
+    return !!(globalThis.mermaid && typeof globalThis.mermaid.render === 'function');
+  };
+  return loadDiagramScript('mermaid', ['vendor/mermaid.min.js', DIAGRAM_MERMAID_CDN], ready)
+    .then(function () {
+      if (!mermaidInitialized) {
+        globalThis.mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          theme: 'default',
+          fontFamily: 'ui-sans-serif, system-ui, "Segoe UI", "Microsoft YaHei", sans-serif'
+        });
+        mermaidInitialized = true;
+      }
+      return globalThis.mermaid;
+    });
+}
+
+function renderMermaidSvg(code) {
+  return ensureMermaid().then(function (mermaid) {
+    const id = 'xeditor-mermaid-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    const cleanup = function () {
+      ['d' + id, id].forEach(function (elementId) {
+        const el = document.getElementById(elementId);
+        if (el && el.tagName !== 'svg') el.remove();
+      });
+    };
+    return Promise.resolve(mermaid.render(id, code)).then(function (out) {
+      cleanup();
+      const svg = typeof out === 'string' ? out : (out && out.svg);
+      if (!svg) throw new Error('Mermaid 未返回 SVG');
+      return svg;
+    }).catch(function (err) {
+      cleanup();
+      throw err;
+    });
+  });
+}
+
+function ensureViz() {
+  const ready = function () {
+    return !!(globalThis.Viz && typeof globalThis.Viz.instance === 'function');
+  };
+  if (ready()) return Promise.resolve(globalThis.Viz);
+  return loadDiagramScript('viz', ['vendor/viz-global.js', DIAGRAM_VIZ_CDN], ready)
+    .then(function () { return globalThis.Viz; });
+}
+
+function renderGraphvizSvgElement(code) {
+  return ensureViz().then(function (Viz) {
+    if (!vizInstancePromise) vizInstancePromise = Viz.instance();
+    return vizInstancePromise.then(function (instance) {
+      return instance.renderSVGElement(code);
+    });
+  });
+}
+
+async function requestDiagramRender(type, code, remote) {
+  const key = type + '\u0000' + (remote ? 'r' : 'l') + '\u0000' + code;
+  if (diagramRenderCache.has(key)) return diagramRenderCache.get(key);
+  if (!state.localServerAvailable) {
+    throw new Error(t('diagram.needServer'));
+  }
+  const res = await fetch('api/diagram/render', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type: type,
+      code: code,
+      remote: Boolean(remote),
+      python: state.localPythonPath || ''
+    }),
+    cache: 'no-store'
+  });
+  const data = await res.json().catch(function () { return {}; });
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  if (data.ok) {
+    if (diagramRenderCache.size >= DIAGRAM_CACHE_LIMIT) {
+      diagramRenderCache.delete(diagramRenderCache.keys().next().value);
+    }
+    diagramRenderCache.set(key, data);
+  }
+  return data;
+}
+
+function setDiagramMeta(view, text) {
+  if (view && view.meta) view.meta.textContent = text;
+}
+
+function showDiagramMessage(canvas, message) {
+  canvas.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'diagram-status';
+  box.textContent = message;
+  canvas.appendChild(box);
+}
+
+function showDiagramFailure(canvas, message, options) {
+  options = options || {};
+  canvas.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'diagram-status error';
+  box.textContent = message;
+  if (options.hint) {
+    const hint = document.createElement('span');
+    hint.className = 'diagram-hint';
+    hint.textContent = options.hint;
+    box.appendChild(hint);
+  }
+  if (options.onRemote) {
+    const actions = document.createElement('div');
+    actions.className = 'diagram-actions';
+    const btn = makeMiniButton(t('diagram.remote'));
+    btn.title = t('diagram.remoteTitle');
+    btn.addEventListener('click', options.onRemote);
+    actions.appendChild(btn);
+    box.appendChild(actions);
+  }
+  canvas.appendChild(box);
+}
+
+function showDiagramImage(canvas, data, label) {
+  canvas.innerHTML = '';
+  const img = document.createElement('img');
+  img.alt = label || 'diagram';
+  img.src = 'data:' + (data.mime || 'image/svg+xml') + ';base64,' + data.data;
+  canvas.appendChild(img);
+}
+
+async function renderDiagramPreview(type, code, view, canvas, remote) {
+  const info = DIAGRAM_INFO[type] || { label: type, client: false };
+  const token = (view.card.__diagramToken || 0) + 1;
+  view.card.__diagramToken = token;
+  const alive = function () { return view.card.__diagramToken === token && canvas.isConnected; };
+  setDiagramMeta(view, info.label + ' · ' + t('diagram.rendering'));
+  showDiagramMessage(canvas, t('diagram.rendering'));
+
+  if (!String(code || '').trim()) {
+    showDiagramMessage(canvas, t('diagram.empty'));
+    setDiagramMeta(view, info.label);
+    return;
+  }
+  try {
+    if (!remote && type === 'mermaid') {
+      const svg = await renderMermaidSvg(code);
+      if (!alive()) return;
+      canvas.innerHTML = svg;
+      setDiagramMeta(view, info.label + ' · ' + t('diagram.local'));
+      return;
+    }
+    if (!remote && type === 'graphviz') {
+      const svgEl = await renderGraphvizSvgElement(code);
+      if (!alive()) return;
+      canvas.innerHTML = '';
+      canvas.appendChild(svgEl);
+      setDiagramMeta(view, info.label + ' · ' + t('diagram.local'));
+      return;
+    }
+    const data = await requestDiagramRender(type, code, remote);
+    if (!alive()) return;
+    if (!data.ok) {
+      const canRemote = Boolean(data.can_remote) && !remote;
+      showDiagramFailure(canvas, data.error || '渲染失败', {
+        hint: data.hint || '',
+        onRemote: canRemote ? function () {
+          renderDiagramPreview(type, code, view, canvas, true);
+        } : null
+      });
+      setDiagramMeta(view, info.label);
+      return;
+    }
+    showDiagramImage(canvas, data, info.label);
+    setDiagramMeta(view, info.label + ' · ' +
+      (data.renderer === 'remote' ? t('diagram.remoteUsed') : t('diagram.local')));
+    if (data.warning && globalThis.console) console.warn('[xeditor] diagram:', data.warning);
+  } catch (err) {
+    if (!alive()) return;
+    const message = String((err && err.message) || err);
+    const canRemote = !remote && (type === 'mermaid' || type === 'graphviz' ||
+      type === 'plantuml' || type === 'd2');
+    showDiagramFailure(canvas, t('diagram.clientFailed') + '：' + message, {
+      hint: info.client ? t('diagram.editHint') : '',
+      onRemote: canRemote ? function () {
+        renderDiagramPreview(type, code, view, canvas, true);
+      } : null
+    });
+    setDiagramMeta(view, info.label);
+  }
+}
+
+function renderDiagramCard(block, index) {
+  const info = DIAGRAM_INFO[block.type] || { label: block.type, client: false };
+  const view = createBlockCard(block, index, block.type, info.label);
+
+  const copy = makeMiniButton(t('btn.copy'));
+  copy.addEventListener('click', function () { copyText(block.content, copy); });
+  view.actions.appendChild(copy);
+  addEditToggle(view.actions, view.card, view.body, block, index);
+
+  const canvas = document.createElement('div');
+  canvas.className = 'diagram-canvas';
+  view.body.appendChild(canvas);
+  renderDiagramPreview(block.type, block.content, view, canvas, false);
+  return view.card;
+}
+
 /* ================= Python 运行时 ================= */
 
 function readPyString(py, expression) {
@@ -3414,6 +3798,34 @@ function scriptLangForPath(path) {
   return '';
 }
 
+function diagramLangForPath(path) {
+  const matched = /\.([^./\\]+)$/.exec(String(path || ''));
+  const ext = matched ? matched[1].toLowerCase() : '';
+  if (ext === 'mmd') return 'mermaid';
+  if (ext === 'puml' || ext === 'plantuml') return 'plantuml';
+  if (ext === 'dot' || ext === 'gv') return 'graphviz';
+  if (ext === 'd2') return 'd2';
+  return '';
+}
+
+function wrapDiagramFile(text, lang) {
+  const body = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/\s+$/, '');
+  return '```' + lang + '\n' + body + '\n```\n';
+}
+
+function unwrapDiagramFile(text, lang) {
+  const source = String(text || '').replace(/\r\n?/g, '\n');
+  const match = new RegExp('^```' + lang + '\\s*\\n([\\s\\S]*?)\\n```\\s*$').exec(source);
+  return match ? match[1] + '\n' : source;
+}
+
+function documentSaveText() {
+  if (state.diagramFileLang) {
+    return unwrapDiagramFile(state.text, state.diagramFileLang);
+  }
+  return state.text;
+}
+
 async function openServerFile(path, name) {
   let data;
   try {
@@ -3427,18 +3839,22 @@ async function openServerFile(path, name) {
   }
   const fileName = name || String(path).split(/[\\/]/).pop() || 'file';
   const isHtml = /\.html?$/i.test(fileName);
+  const diagramLang = diagramLangForPath(fileName);
+  const source = diagramLang ? wrapDiagramFile(data.content, diagramLang) : data.content;
   projectModal.hidden = true;
   if (editing) finishBlockEdit(false);
   state.fileHandle = null;
   state.fileName = fileName;
   state.hasFile = true;
-  state.fileText = data.content;
+  state.fileText = source;
   state.fileView = null;
   state.htmlDoc = isHtml;
   state.fileHtmlDoc = isHtml;
+  state.fileDiagramLang = diagramLang;
+  state.diagramFileLang = diagramLang;
   state.serverPath = path;
   state.fileServerPath = path;
-  setSource(data.content);
+  setSource(source);
   setDocChip('file', fileName);
   toast('已打开 ' + fileName);
 }
@@ -4253,7 +4669,7 @@ function setWorkspace(ws, options) {
 }
 
 function isDocDocument(name) {
-  return /\.(md|markdown|mixed|mmd|txt|html?)$/i.test(String(name || ''));
+  return /\.(md|markdown|mixed|mmd|txt|html?|puml|plantuml|dot|gv|d2)$/i.test(String(name || ''));
 }
 
 function openProjectEntry(entry) {
@@ -4744,8 +5160,10 @@ function setSource(text, options) {
 }
 
 function makeDocumentBlob() {
-  const type = state.htmlDoc ? 'text/html;charset=utf-8' : 'text/markdown;charset=utf-8';
-  return new Blob([state.text], { type: type });
+  let type = 'text/markdown;charset=utf-8';
+  if (state.htmlDoc) type = 'text/html;charset=utf-8';
+  else if (state.diagramFileLang) type = 'text/plain;charset=utf-8';
+  return new Blob([documentSaveText()], { type: type });
 }
 
 async function writeToFileHandle(handle) {
@@ -4775,7 +5193,7 @@ async function saveFile() {
       const res = await fetch('api/fs/write', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: state.serverPath, content: state.text }),
+        body: JSON.stringify({ path: state.serverPath, content: documentSaveText() }),
         cache: 'no-store'
       });
       const data = await res.json().catch(function () { return {}; });
@@ -4859,6 +5277,10 @@ async function openFile() {
             accept: { 'text/html': ['.html', '.htm'] }
           },
           {
+            description: '流程图源码（PlantUML / Graphviz / D2）',
+            accept: { 'text/plain': ['.puml', '.plantuml', '.dot', '.gv', '.d2'] }
+          },
+          {
             description: 'Word 文档',
             accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] }
           },
@@ -4906,15 +5328,18 @@ async function openFile() {
         return;
       }
       const text = (await file.text()).replace(/\r\n?/g, '\n');
+      const diagramLang = diagramLangForPath(file.name || handle.name || '');
       state.fileHandle = handle;
       state.fileName = file.name || handle.name || state.fileName;
       state.hasFile = true;
-      state.fileText = text;
+      state.fileText = diagramLang ? wrapDiagramFile(text, diagramLang) : text;
       state.fileView = null;
       state.htmlDoc = /\.html?$/i.test(state.fileName);
       state.fileHtmlDoc = state.htmlDoc;
+      state.fileDiagramLang = diagramLang;
+      state.diagramFileLang = diagramLang;
       clearServerFileState();
-      setSource(text);
+      setSource(state.fileText);
       setDocChip('file', state.fileName);
       toast('已打开 ' + state.fileName);
     } catch (err) {
@@ -4952,7 +5377,9 @@ function scriptRunnerInfo(lang) {
 function renderInsertMenu() {
   const menu = document.getElementById('insertMenu');
   if (!menu) return;
-  const items = [
+
+  // 插入文档：一级菜单直接展示
+  const docItems = [
     { type: 'python', label: t('insert.python'), dot: 'dot-py' },
     { type: 'html', label: t('insert.html'), dot: 'dot-html' },
     { type: 'svg', label: t('insert.svg'), dot: 'dot-svg' },
@@ -4962,23 +5389,48 @@ function renderInsertMenu() {
     { type: 'raw-inline', label: t('insert.rawInline'), dot: 'dot-raw', hint: '<raw>' }
   ];
 
-  let html = '';
-  items.forEach(function (item) {
-    html += '<button type="button" data-insert="' + item.type + '">' +
+  // 插入流程图：二级菜单
+  const flowItems = [
+    { type: 'mermaid', label: t('insert.mermaid'), dot: 'dot-mermaid', hint: 'mermaid' },
+    { type: 'plantuml', label: t('insert.plantuml'), dot: 'dot-plantuml', hint: 'plantuml' },
+    { type: 'graphviz', label: t('insert.graphviz'), dot: 'dot-graphviz', hint: 'graphviz' },
+    { type: 'd2', label: t('insert.d2'), dot: 'dot-d2', hint: 'd2' },
+    { type: 'diagrams', label: t('insert.diagrams'), dot: 'dot-diagrams', hint: 'diagrams' }
+  ];
+
+  function itemButton(item) {
+    return '<button type="button" data-insert="' + item.type + '">' +
       '<i class="dot ' + item.dot + '"></i>' + escapeHtml(item.label) +
       (item.hint ? '<span class="menu-hint">' + escapeHtml(item.hint) + '</span>' : '') +
       '</button>';
-  });
-
-  if (INSERT_SCRIPT_LANGUAGES.length) {
-    html += '<div class="insert-sep"></div><div class="insert-label">服务端脚本</div>';
-    INSERT_SCRIPT_LANGUAGES.forEach(function (item) {
-      html += '<button type="button" data-insert="script:' + escapeHtml(item.lang) + '">' +
-        '<i class="dot dot-script"></i>' + escapeHtml(item.label) + ' 脚本' +
-        '<span class="menu-hint">' + escapeHtml(item.lang) + '</span>' +
-        '</button>';
-    });
   }
+
+  let html = '<div class="insert-label">' + escapeHtml(t('insert.groupDocs')) + '</div>';
+  docItems.forEach(function (item) { html += itemButton(item); });
+
+  // 插入服务端脚本：二级菜单
+  html += '<div class="insert-sep"></div>';
+  html += '<div class="insert-group">' +
+    '<button type="button" class="insert-group-trigger" aria-haspopup="menu">' +
+    '<i class="dot dot-script"></i>' + escapeHtml(t('insert.groupScripts')) +
+    '<span class="group-caret">▸</span></button>' +
+    '<div class="insert-group-panel">';
+  INSERT_SCRIPT_LANGUAGES.forEach(function (item) {
+    html += '<button type="button" data-insert="script:' + escapeHtml(item.lang) + '">' +
+      '<i class="dot dot-script"></i>' + escapeHtml(item.label) + ' 脚本' +
+      '<span class="menu-hint">' + escapeHtml(item.lang) + '</span>' +
+      '</button>';
+  });
+  html += '</div></div>';
+
+  // 插入流程图：二级菜单
+  html += '<div class="insert-group">' +
+    '<button type="button" class="insert-group-trigger" aria-haspopup="menu">' +
+    '<i class="dot dot-mermaid"></i>' + escapeHtml(t('insert.groupFlow')) +
+    '<span class="group-caret">▸</span></button>' +
+    '<div class="insert-group-panel">';
+  flowItems.forEach(function (item) { html += itemButton(item); });
+  html += '</div></div>';
 
   menu.innerHTML = html;
 }
@@ -4991,6 +5443,11 @@ function buildFenceMenuHtml(header, allowInlineRaw) {
     { lang: 'svg', label: 'SVG 图表', dot: 'dot-svg' },
     { lang: 'csv', label: 'CSV', dot: 'dot-csv' },
     { lang: 'markdown', label: 'Markdown', dot: 'dot-md' },
+    { lang: 'mermaid', label: 'Mermaid 流程图', dot: 'dot-mermaid' },
+    { lang: 'plantuml', label: 'PlantUML', dot: 'dot-plantuml' },
+    { lang: 'graphviz', label: 'Graphviz', dot: 'dot-graphviz' },
+    { lang: 'd2', label: 'D2', dot: 'dot-d2' },
+    { lang: 'diagrams', label: 'Diagrams（Python）', dot: 'dot-diagrams' },
     { lang: 'raw', label: '原文（不解析）', dot: 'dot-raw' }
   ];
 
@@ -5121,6 +5578,11 @@ function insertSnippet(type) {
     svg: '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 140" width="100%" height="auto" font-family="ui-sans-serif,system-ui">\n  <defs>\n    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">\n      <path d="M1 1 L7 4 L1 7 Z" fill="#6b7280"/>\n    </marker>\n  </defs>\n  <rect x="20" y="46" width="120" height="48" rx="24" fill="#f3f4f6" stroke="#9ca3af"/>\n  <text x="80" y="75" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">开始</text>\n  <line x1="148" y1="70" x2="212" y2="70" stroke="#1f9a8b" stroke-width="2" marker-end="url(#arrow)"/>\n  <rect x="220" y="46" width="120" height="48" rx="8" fill="#ffffff" stroke="#d1d5db"/>\n  <text x="280" y="75" text-anchor="middle" font-size="14" font-weight="600" fill="#111827">处理</text>\n</svg>\n```',
     csv: '```csv\n名称,数量,单价\n示例,1,9.9\n```',
     markdown: '```markdown\n### 小标题\n\n- 列表项\n- **强调**内容\n```',
+    mermaid: '```mermaid\nflowchart TD\n    A[开始] --> B{条件判断}\n    B -- 是 --> C[处理]\n    B -- 否 --> D[结束]\n```',
+    plantuml: '```plantuml\n@startuml\nAlice -> Bob: Hello\nBob --> Alice: Hi\n@enduml\n```',
+    graphviz: '```graphviz\ndigraph G {\n    rankdir=LR;\n    A -> B -> C;\n}\n```',
+    d2: '```d2\na -> b: 调用\nb -> c\n```',
+    diagrams: '```diagrams\nfrom diagrams import Diagram\nfrom diagrams.onprem.compute import Server\nfrom diagrams.onprem.database import PostgreSQL\n\nwith Diagram("架构图", show=False):\n    Server("Web") >> PostgreSQL("DB")\n```',
     raw: '```raw\n**原样显示**，`反引号` 与 # 号不会被解析\n<span>内部标签按文本显示</span>\n```'
   };
   if (type.indexOf('script:') === 0) {
@@ -5409,8 +5871,14 @@ function bindEvents() {
     event.stopPropagation();
     insertMenu.hidden = !insertMenu.hidden;
     contextMenu.hidden = true;
+    if (!insertMenu.hidden) renderInsertMenu();
   });
   insertMenu.addEventListener('click', function (event) {
+    const trigger = event.target.closest('.insert-group-trigger');
+    if (trigger) {
+      event.stopPropagation();
+      return;
+    }
     const target = event.target.closest('[data-insert]');
     if (!target) return;
     insertMenu.hidden = true;
@@ -5505,15 +5973,18 @@ function bindEvents() {
     }
     try {
       const text = (await file.text()).replace(/\r\n?/g, '\n');
+      const diagramLang = diagramLangForPath(file.name);
       state.fileHandle = null;
       state.fileName = file.name;
       state.hasFile = true;
-      state.fileText = text;
+      state.fileText = diagramLang ? wrapDiagramFile(text, diagramLang) : text;
       state.fileView = null;
       state.htmlDoc = /\.html?$/i.test(file.name);
       state.fileHtmlDoc = state.htmlDoc;
+      state.fileDiagramLang = diagramLang;
+      state.diagramFileLang = diagramLang;
       clearServerFileState();
-      setSource(text);
+      setSource(state.fileText);
       setDocChip('file', state.fileName);
       toast('已打开 ' + file.name);
     } catch (err) {
@@ -5608,6 +6079,7 @@ function switchToSample() {
   state.htmlDoc = false;
   state.fileServerPath = state.serverPath;
   state.serverPath = '';
+  state.diagramFileLang = '';
   setSource(getSampleText().replace(/\r\n?/g, '\n'));
   previewScroll.scrollTop = 0;
   setDocChip('sample');
@@ -5618,6 +6090,7 @@ function switchToLocalFile() {
   if (!state.hasFile) return;
   const view = state.fileView;
   state.htmlDoc = !!state.fileHtmlDoc;
+  state.diagramFileLang = state.fileDiagramLang || '';
   state.serverPath = state.fileServerPath || '';
   setSource(state.fileText || '');
   if (view) {

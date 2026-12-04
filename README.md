@@ -6,6 +6,11 @@ standard-library local server.
 
 Source: <https://github.com/kunwen01/xeditor-pypi>
 
+## Highlights
+
+1. **Run local Python from the server environment** — with `xeditor` running, Python blocks in the document are executed by your local interpreter and show real output; without it you can fall back to in-browser Pyodide.
+2. **Mix documents and scripts, preview and run in one place** — Markdown, HTML, SVG, CSV, raw text, diagrams (Mermaid / PlantUML / Graphviz / D2 / Diagrams), and Bash / PowerShell / CMD / Node.js blocks live in one file, with live preview and in-block execution results.
+
 ## Install and run
 
 ```bash

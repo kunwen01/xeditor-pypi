@@ -10,7 +10,9 @@
 """
 
 import argparse
+import base64
 import json
+import mimetypes
 import os
 import platform
 import queue
@@ -23,6 +25,8 @@ import tempfile
 import threading
 import time
 import traceback
+import urllib.error
+import urllib.request
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -367,6 +371,300 @@ def scripts_payload():
     for entry in collected.values():
         entry['aliases'] = sorted(set(entry['aliases']))
     return {'ok': True, 'runners': list(collected.values())}
+
+
+# ================= 流程图渲染 =================
+
+DIAGRAM_MAX_SOURCE = 512 * 1024
+DIAGRAM_TIMEOUT = 60
+KROKI_TYPES = ('mermaid', 'graphviz', 'plantuml', 'd2')
+DIAGRAM_ALIASES = {
+    'mermaid': 'mermaid', 'mmd': 'mermaid',
+    'graphviz': 'graphviz', 'dot': 'graphviz', 'gv': 'graphviz',
+    'plantuml': 'plantuml', 'puml': 'plantuml', 'plant-uml': 'plantuml',
+    'd2': 'd2',
+    'diagrams': 'diagrams', 'python-diagrams': 'diagrams',
+}
+DEFAULT_DIAGRAM_CONFIG = {
+    'kroki_url': 'https://kroki.io',
+    'plantuml_jar': '',
+    'plantuml_command': [],
+    'd2_command': [],
+    'python': '',
+}
+_diagram_cache = {'signature': None, 'config': None}
+_diagram_lock = threading.Lock()
+_diagram_python_cache = {}
+
+
+def read_diagram_config():
+    path = os.path.join(BASE_DIR, 'diagram.json')
+    try:
+        signature = (path, os.path.getmtime(path))
+    except OSError:
+        signature = (path, 0)
+    with _diagram_lock:
+        if _diagram_cache['config'] is not None and _diagram_cache['signature'] == signature:
+            return _diagram_cache['config']
+        config = dict(DEFAULT_DIAGRAM_CONFIG)
+        if signature[1]:
+            try:
+                with open(path, 'r', encoding='utf-8') as handle:
+                    data = json.load(handle)
+                if isinstance(data, dict):
+                    for key, default in DEFAULT_DIAGRAM_CONFIG.items():
+                        value = data.get(key)
+                        if isinstance(default, list) and isinstance(value, list):
+                            config[key] = value
+                        elif isinstance(default, str) and isinstance(value, str):
+                            config[key] = value
+            except Exception as exc:
+                print('[server] 读取 diagram.json 失败: %s' % exc, file=sys.stderr)
+        _diagram_cache['signature'] = signature
+        _diagram_cache['config'] = config
+        return config
+
+
+def _diagram_ok(data, mime, renderer, started, warning=''):
+    return {
+        'ok': True,
+        'mime': mime,
+        'data': base64.b64encode(data).decode('ascii'),
+        'renderer': renderer,
+        'ms': int((time.perf_counter() - started) * 1000),
+        'warning': warning,
+    }
+
+
+def _diagram_error(message, hint='', can_remote=False):
+    return {'ok': False, 'error': message, 'hint': hint, 'can_remote': bool(can_remote)}
+
+
+def _plantuml_command(config):
+    jar = str(config.get('plantuml_jar') or os.environ.get('PLANTUML_JAR') or '').strip()
+    if not jar:
+        candidate = os.path.join(BASE_DIR, 'vendor', 'plantuml.jar')
+        if os.path.isfile(candidate):
+            jar = candidate
+    if jar and os.path.isfile(jar) and shutil.which('java'):
+        return ['java', '-jar', jar, '-pipe', '-tsvg']
+    command = config.get('plantuml_command') or []
+    if isinstance(command, list) and command:
+        return [str(item) for item in command] + ['-pipe', '-tsvg']
+    if shutil.which('plantuml'):
+        return ['plantuml', '-pipe', '-tsvg']
+    return None
+
+
+def _d2_command(config):
+    command = config.get('d2_command') or []
+    if isinstance(command, list) and command:
+        return [str(item) for item in command]
+    executable = shutil.which('d2')
+    if executable:
+        return [executable]
+    return None
+
+
+def _python_has_diagrams(python):
+    cached = _diagram_python_cache.get(python)
+    if cached is not None:
+        return cached
+    try:
+        probe = subprocess.run(
+            [python, '-c', 'import diagrams'],
+            capture_output=True, timeout=30,
+        )
+    except Exception as exc:
+        result = (False, str(exc))
+    else:
+        if probe.returncode == 0:
+            result = (True, '')
+        else:
+            lines = _decode_bytes(probe.stderr).strip().splitlines()
+            result = (False, lines[-1] if lines else '未安装 diagrams')
+    _diagram_python_cache[python] = result
+    return result
+
+
+def _render_diagrams(code, python, started):
+    python = python or config_python_default()
+    if not python or not os.path.isfile(python):
+        return _diagram_error(
+            '未找到可用的 Python',
+            hint='在状态栏配置本地 Python，或在 diagram.json 中设置 python 路径')
+    available, reason = _python_has_diagrams(python)
+    if not available:
+        return _diagram_error(
+            'Python 环境未安装 diagrams',
+            hint='%s 中未安装 diagrams：执行 "%s -m pip install diagrams"，并安装 Graphviz（dot）后重试。%s'
+                 % (python, python, reason))
+    folder = tempfile.mkdtemp(prefix='xeditor_diagram_')
+    try:
+        script = os.path.join(folder, 'diagram.py')
+        # 禁止 diagrams 渲染后自动打开图片查看器（服务端执行时不应弹出窗口）
+        preamble = (
+            "try:\n"
+            "    import diagrams as _xeditor_diagrams\n"
+            "    _xeditor_diagrams.Diagram._show = lambda *args, **kwargs: None\n"
+            "except Exception:\n"
+            "    pass\n\n"
+        )
+        with open(script, 'w', encoding='utf-8') as handle:
+            handle.write(preamble + code)
+        env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1', BROWSER='echo')
+        try:
+            process = subprocess.run(
+                [python, script], cwd=folder, capture_output=True,
+                timeout=120, env=env,
+            )
+        except subprocess.TimeoutExpired:
+            return _diagram_error('Diagrams 渲染超时（120 秒）')
+        images = []
+        for root, _, files in os.walk(folder):
+            for name in files:
+                if name.lower().endswith(('.png', '.svg', '.jpg', '.jpeg')):
+                    images.append(os.path.join(root, name))
+        if images:
+            newest = max(images, key=os.path.getmtime)
+            mime = mimetypes.guess_type(newest)[0] or 'image/png'
+            try:
+                with open(newest, 'rb') as handle:
+                    data = handle.read()
+            except OSError as exc:
+                return _diagram_error('读取渲染结果失败：%s' % exc)
+            warning = ''
+            if process.returncode != 0:
+                warning = _decode_bytes(process.stderr).strip()[-500:]
+            return _diagram_ok(data, mime, 'local', started, warning)
+        message = (_decode_bytes(process.stderr).strip() or
+                   _decode_bytes(process.stdout).strip() or '未生成图片')
+        return _diagram_error(
+            'Diagrams 渲染失败',
+            hint=message[-800:] + '\n请确认代码中使用 show=False，并已安装 Graphviz（dot）。')
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def _render_kroki(base_url, kind, code, started):
+    url = base_url.rstrip('/') + '/%s/svg' % kind
+    request = urllib.request.Request(
+        url,
+        data=code.encode('utf-8'),
+        headers={'Content-Type': 'text/plain; charset=utf-8', 'User-Agent': 'xeditor'},
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            data = response.read()
+    except urllib.error.HTTPError as exc:
+        detail = _decode_bytes(exc.read())[:400]
+        return _diagram_error('在线渲染失败：HTTP %d' % exc.code, hint=detail)
+    except Exception as exc:
+        return _diagram_error('在线渲染失败：%s' % exc)
+    if b'<svg' not in data[:4000].lower():
+        return _diagram_error('在线渲染未返回 SVG')
+    return _diagram_ok(data, 'image/svg+xml', 'remote', started)
+
+
+def config_python_default():
+    return str(read_diagram_config().get('python') or '').strip() or sys.executable
+
+
+def diagram_render(kind, code, remote=False, python=''):
+    started = time.perf_counter()
+    kind = DIAGRAM_ALIASES.get(str(kind or '').strip().lower(), '')
+    if not kind:
+        return _diagram_error('不支持的流程图类型')
+    if not isinstance(code, str) or not code.strip():
+        return _diagram_error('流程图源码为空')
+    if len(code.encode('utf-8')) > DIAGRAM_MAX_SOURCE:
+        return _diagram_error('流程图源码超过 512KB')
+    config = read_diagram_config()
+    kroki_url = str(config.get('kroki_url') or '').strip()
+    can_remote = kind in KROKI_TYPES and bool(kroki_url)
+
+    if kind == 'diagrams':
+        return _render_diagrams(code, str(python or '').strip(), started)
+
+    if kind == 'mermaid' or kind == 'graphviz':
+        if remote and can_remote:
+            return _render_kroki(kroki_url, kind, code, started)
+        return _diagram_error(
+            '%s 由浏览器本地渲染' % kind.capitalize(),
+            hint='浏览器渲染失败时可使用在线渲染。',
+            can_remote=can_remote)
+
+    if kind == 'plantuml':
+        command = _plantuml_command(config)
+        if command:
+            try:
+                process = subprocess.run(
+                    command, input=code.encode('utf-8'),
+                    capture_output=True, timeout=DIAGRAM_TIMEOUT,
+                )
+            except subprocess.TimeoutExpired:
+                return _diagram_error('PlantUML 渲染超时（%d 秒）' % DIAGRAM_TIMEOUT,
+                                      can_remote=can_remote)
+            except Exception as exc:
+                return _diagram_error('PlantUML 启动失败：%s' % exc, can_remote=can_remote)
+            svg = process.stdout
+            if svg and b'<svg' in svg[:4000].lower():
+                return _diagram_ok(svg, 'image/svg+xml', 'local', started,
+                                   _decode_bytes(process.stderr).strip()[-500:])
+            detail = _decode_bytes(process.stderr).strip() or _decode_bytes(process.stdout).strip()[-500:]
+            if remote and can_remote:
+                return _render_kroki(kroki_url, kind, code, started)
+            return _diagram_error(
+                '未检测到可用的 PlantUML 渲染环境',
+                hint='安装 Java 并将 plantuml.jar 放入 vendor/，或在 diagram.json 中配置 plantuml_jar。' +
+                     (('\n' + detail) if detail else ''),
+                can_remote=can_remote)
+        if remote and can_remote:
+            return _render_kroki(kroki_url, kind, code, started)
+        return _diagram_error(
+            '未检测到 PlantUML',
+            hint='安装 Java + plantuml.jar，或点击「在线渲染」使用 Kroki。',
+            can_remote=can_remote)
+
+    if kind == 'd2':
+        command = _d2_command(config)
+        if command:
+            folder = tempfile.mkdtemp(prefix='xeditor_d2_')
+            try:
+                source = os.path.join(folder, 'diagram.d2')
+                target = os.path.join(folder, 'diagram.svg')
+                with open(source, 'w', encoding='utf-8') as handle:
+                    handle.write(code)
+                try:
+                    process = subprocess.run(
+                        command + [source, target], cwd=folder,
+                        capture_output=True, timeout=DIAGRAM_TIMEOUT,
+                    )
+                except subprocess.TimeoutExpired:
+                    return _diagram_error('D2 渲染超时（%d 秒）' % DIAGRAM_TIMEOUT,
+                                          can_remote=can_remote)
+                except Exception as exc:
+                    return _diagram_error('D2 启动失败：%s' % exc, can_remote=can_remote)
+                if os.path.isfile(target):
+                    with open(target, 'rb') as handle:
+                        data = handle.read()
+                    return _diagram_ok(data, 'image/svg+xml', 'local', started,
+                                       _decode_bytes(process.stderr).strip()[-500:])
+                detail = _decode_bytes(process.stderr).strip()[-500:]
+                if remote and can_remote:
+                    return _render_kroki(kroki_url, kind, code, started)
+                return _diagram_error('D2 渲染失败', hint=detail, can_remote=can_remote)
+            finally:
+                shutil.rmtree(folder, ignore_errors=True)
+        if remote and can_remote:
+            return _render_kroki(kroki_url, kind, code, started)
+        return _diagram_error(
+            '未检测到 D2',
+            hint='安装 D2 命令行工具（d2），或点击「在线渲染」使用 Kroki。',
+            can_remote=can_remote)
+
+    return _diagram_error('不支持的流程图类型')
 
 
 def _wsl_path(path):
@@ -777,7 +1075,8 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         route = urlparse(self.path).path
         if route not in ('/api/python/check', '/api/python/run', '/api/python/reset',
-                         '/api/script/run', '/api/fs/write', '/api/fs/delete', '/api/terminal/exec'):
+                         '/api/script/run', '/api/fs/write', '/api/fs/delete',
+                         '/api/terminal/exec', '/api/diagram/render'):
             self._send_json(404, {'error': 'not found'})
             return
         if not self._origin_allowed():
@@ -791,6 +1090,15 @@ class Handler(SimpleHTTPRequestHandler):
 
         if route == '/api/fs/write':
             self._send_json(200, fs_write(payload.get('path'), payload.get('content')))
+            return
+
+        if route == '/api/diagram/render':
+            self._send_json(200, diagram_render(
+                payload.get('type'),
+                payload.get('code', ''),
+                bool(payload.get('remote')),
+                str(payload.get('python') or '').strip(),
+            ))
             return
 
         if route == '/api/fs/delete':
